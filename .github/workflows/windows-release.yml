@@ -1,0 +1,36 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: PhishScan_Automatic_Release/PhishScan_GitHub_Ready
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build EXE
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name PhishScan --add-data "index.html;." --add-data "samples;samples" desktop.py
+
+      - name: Package application
+        run: Compress-Archive -Path dist/PhishScan -DestinationPath PhishScan-Gold-v1.0-Windows.zip
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.0.0 PhishScan-Gold-v1.0-Windows.zip --draft --title "PhishScan Gold v1.0" --notes "Extract the ZIP and launch PhishScan.exe."
